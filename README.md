@@ -4,12 +4,11 @@
 
 <p align="center">
   <br>
-  <picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/line-dark.png"><img src=".github/readme/line-light.png" width="520" alt="I paint with agents."></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset=".github/readme/ten-dark.png"><img src=".github/readme/ten-light.png" width="500" alt="A walk through ten famous paintings."></picture>
 </p>
 
 <p align="center">
-  My portfolio is a walk through ten famous paintings.<br>
-  Scroll, and you fly into them.
+  My portfolio. Scroll, and you fly into them.
 </p>
 
 <p align="center">
@@ -98,7 +97,7 @@ Press and hold the tower to see the drawing under the paint. Drag the house to t
 
 Each painting is 32,768 brushstrokes standing in space, every one at its own distance. From the painter's place they are the picture. When you scroll you fly through it, and the paint comes off the canvas and lands as the next one.
 
-There is no video on the site. Your own screen paints it while you scroll.
+There is no video on the site. Your own device paints it while you scroll.
 
 Made with Next.js, React, three.js and TypeScript. Set in IM Fell Double Pica and Hanken Grotesk. All of it is also there [as plain text](https://www.abdelazizbrahmi.com/catalogue).
 <br><br>
