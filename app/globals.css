@@ -1,83 +1,369 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
+/* Copyright (c) 2026 Abdelaziz Brahmi. All rights reserved. See LICENSE. */
 :root {
-  --background: #0a0a0a;
-  --foreground: #ededed;
+  --night: #0b0a0d; --ultra: #152157; --gold: #f2c14e; --cream: #f4f1ea; --soft: #c3cae6;
+  --ochre: #855600;            /* gold, dark enough to read on cream */
+  --edge: max(5vw, 20px);      /* margin left and right */
+  --foot: max(7svh, 56px);     /* how far words stay above the bottom of the screen */
+  --gap: clamp(64px, 9vw, 144px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; margin: 0 }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
+body { background: var(--night); color: var(--cream); font: 18px/1.5 var(--hanken); overflow-x: clip; -webkit-font-smoothing: antialiased }
+h1, h2, h3, h4, .big, .say { font-family: var(--fell); font-weight: 400; line-height: 1.05; letter-spacing: -.012em; text-wrap: balance }
+.big { font-size: clamp(54px, 9.4vw, 152px); line-height: .94; letter-spacing: -.018em; max-width: 13ch }
+.say { font-size: clamp(30px, 3.9vw, 64px); max-width: 25ch }
+p { text-wrap: pretty }
+ul, ol { list-style: none; padding: 0 }
+a { color: inherit; text-decoration-color: var(--gold); text-decoration-thickness: .07em; text-underline-offset: .2em }
+a:hover { text-decoration-thickness: .14em }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px }
+section:focus { outline: none }        /* the index moves the focus to the painting it jumps to */
+::selection { background: var(--gold); color: var(--night) }
+.ai { font-family: var(--fell); font-style: italic; color: var(--gold) }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; user-select: none }
+.skip { position: fixed; z-index: 4; top: 0; left: var(--edge); padding: 14px 22px; background: var(--cream); color: var(--night); font-weight: 500; transform: translateY(-110%) }
+.skip:focus { transform: none }
+.wall { font-size: 15px; line-height: 1.45 }
+.wall > * { display: block }
+
+/* the index */
+.index { position: fixed; z-index: 3; top: 0; right: var(--edge) }
+.index button { display: block; min-height: 46px; padding: 0 20px 3px; border: 1px solid rgb(244 241 234 / .34); border-top: 0; background: rgb(11 10 13 / .82); color: var(--cream); font: 400 22px/1 var(--fell); cursor: pointer }
+.index button:hover { color: var(--gold) }
+.index [popover] { position: fixed; inset: 0 var(--edge) auto auto; width: min(420px, 100vw - 2 * var(--edge)); max-height: 100dvh; padding: 0; border: 1px solid rgb(244 241 234 / .34); border-top: 0; background: var(--night); color: var(--cream) }
+.index [popover] button { margin-left: auto; border: 0; background: none }
+.index ul { padding: 4px 24px 12px }
+.index li + li { border-top: 1px solid rgb(244 241 234 / .2) }
+.index li a { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; min-height: 45px; padding: 9px 0 0; font: 400 24px/1.1 var(--fell); text-decoration: none; white-space: nowrap }
+.index li a:hover { color: var(--gold) }
+.index small { font: 400 14px/1.4 var(--hanken); color: var(--soft) }
+@supports not selector(:popover-open) { .index { position: absolute } .index button { display: none } .index [popover] { position: static } }
+
+/* the paint, behind everything. As tall as the screen ever gets, so a phone's address bar can come and go without resizing it. Sideways drags turn the house, the rest scrolls */
+.stage { position: fixed; z-index: 0; top: 0; left: 0; width: 100%; height: 100lvh; touch-action: pan-y; opacity: 0 }
+.live .stage { opacity: 1 }
+
+/* home, as a normal page */
+main { position: relative; z-index: 1 }
+.screen { display: flex; flex-direction: column; min-height: 100svh }
+.still { position: relative; flex: 1; min-height: 44svh; background: var(--ultra) }
+.still img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+#opening .still img { object-position: 92% 8% }       /* keeps the moon in the frame */
+#vitruvius .still img { object-position: 50% 0 }      /* and the top of the tower, where the work stopped */
+
+/* the darks of each painting, for the shade behind its words */
+.scene { --shade: 11 10 13; --veil: .45 }
+.scene, .turn {
+  --glow: 0 0 min(.14em, 5px) rgb(var(--shade) / .75), 0 0 min(.5em, 16px) rgb(var(--shade) / .7), 0 0 min(1.1em, 36px) rgb(var(--shade) / .6), 0 0 min(2.2em, 64px) rgb(var(--shade) / .5);
+}
+.turn { --shade: 21 33 87; --veil: .66 }        /* the blueprint's own blue: it can't be seen on the blue, and quiets the white lines behind the words */
+#opening { --shade: 9 12 30; --veil: .5 } #who { --shade: 30 22 16; --veil: .54 } #vitruvius { --veil: .56 } #thrad { --shade: 14 18 24 } #before { --shade: 40 23 17 } #watch { --shade: 13 9 6 } #nordlys { --shade: 7 10 14 } #path { --shade: 15 25 19; --veil: .54 } #works { --shade: 30 14 11 } #contact { --shade: 8 11 24 }
+.soon .still { background: none; & img { display: none } }
+.soon .label { visibility: hidden }
+.name { padding: 22px var(--edge) var(--foot) }
+.name h1 { font-size: 13.2vw; line-height: .9; letter-spacing: -.022em; white-space: nowrap }
+.name .say { margin-top: .3em }
+.hint { font-size: 17px; line-height: 1.45; color: var(--soft); margin-top: 12px }
+.touch { display: none }
+.project h2 { font-size: clamp(60px, 7.4vw, 120px); line-height: .92; letter-spacing: -.018em }
+.project p { max-width: 46ch; margin-top: 16px }
+.first .say { font-size: clamp(32px, 4.5vw, 84px); max-width: 20ch }
+.facts h3, .hung h3 { font-size: clamp(50px, 6.2vw, 124px); line-height: .94; letter-spacing: -.018em }
+.hung h3 { font-size: clamp(34px, 3.6vw, 72px) }
+.facts p { max-width: 34ch; margin-top: 14px }
+.facts .say { max-width: 15ch; margin-top: 0; line-height: 1.05 }
+.facts .say + p { margin-top: 18px }
+.names h3 { font-size: clamp(28px, 2.7vw, 54px); line-height: 1.05; letter-spacing: -.01em }
+.names p { margin-top: 3px }
+.names li + li { margin-top: clamp(14px, 2svh, 26px) }
+.facts ol { width: min(27em, 100%); margin-top: 16px }
+#path h3 { font-size: clamp(42px, 4.5vw, 92px) }
+.step { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 28px; border-top: 1px solid rgb(244 241 234 / .28) }
+.step b, .hung b { font: 400 clamp(23px, 1.8vw, 36px)/1.5 var(--fell) }
+.hung ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px 40px; margin-top: 22px }
+.hung li { font-size: 16px; line-height: 1.4; text-wrap: balance }
+.hung b { display: block; line-height: 1.2 }
+.sky h2 { font-size: clamp(64px, 9.4vw, 190px); line-height: .92; letter-spacing: -.022em }
+.sky .step { display: block; border: 0 }
+.sky ul { display: flex; flex-wrap: wrap; gap: 0 clamp(28px, 4vw, 72px); margin-top: 18px }
+.sky li a { display: inline-block; padding: 8px 0 10px; font: 400 clamp(29px, 2.9vw, 54px)/1.1 var(--fell); letter-spacing: -.01em }
+.sky .wall { max-width: 62ch; margin-top: 14px }
+.sky .wall a { display: inline; white-space: nowrap; padding: 14px 10px; margin: 0 -10px; outline-offset: -8px }        /* a thumb's worth of room around small words */
+.project .promise { font: italic 400 clamp(25px, 2.1vw, 42px)/1.15 var(--fell) }
+.project .go { margin-top: 6px }
+.go a { display: inline-block; padding: 6px 0 8px; font: 400 clamp(27px, 2.3vw, 36px)/1.1 var(--fell) }
+:root:not(.live) {
+  & .hint { visibility: hidden }
+  & .label { padding: 14px var(--edge) 0 }
+  & .label .wall { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 22px }
+  & .pin { display: grid; grid-template-columns: 1fr 1fr; padding-bottom: var(--gap) }
+  & .pin > .screen, & .pin > .still, & .pin > .label, & .pin > .whole, & .pin > .hung, & .pin > .sky { grid-column: 1 / -1 }
+  & .pin > .cap:not(.label) { padding: clamp(36px, 4.4vw, 72px) var(--edge) 0 }
+  & .pin > .still { width: 100%; aspect-ratio: var(--ratio); max-height: 135svh }        /* the whole painting, from edge to edge */
+  & .upright .pin { grid-template: auto auto 1fr / 5fr 6fr }                       /* a tall painting hangs beside its words */
+  & .upright .still { grid-area: 1 / 1 / -1 / 2; max-height: none }
+  & .upright .cap { grid-column: 2 }
+  & .upright .label .wall { justify-content: flex-start }
+  & .sky .wall { max-width: none }
+  & .plates { display: none }
+  & .project { grid-column: 2; grid-row: 4 / span 2 }
+  & .under { grid-column: 1 / -1; padding: clamp(60px, 7vw, 120px) var(--edge) 0 }
+  & .under h3 { font-size: clamp(34px, 3.4vw, 58px) }
+  & .under ul { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px 32px; margin-top: 28px }
+  & .under li { border-top: 1px solid rgb(244 241 234 / .3); padding-top: 14px; font: 400 clamp(21px, 1.7vw, 30px)/1.25 var(--fell) }
+  & .under li p { text-wrap: balance }
+  & :is(.project, .facts) .hint, & .moving, & .peek, & [data-xray] { display: none }              /* a still is the painting itself, so nothing about our own brushstrokes */
 }
 
-* {
-  -webkit-touch-callout: none; /* iOS Safari */
-  -webkit-user-select: none; /* Safari */
-   -khtml-user-select: none; /* Konqueror HTML */
-     -moz-user-select: none; /* Firefox */
-      -ms-user-select: none; /* Internet Explorer/Edge */
-          user-select: none;
+/* home, with the engine running: words over the paint. A caption brings its own dark with it and takes it away again */
+.live {
+  /* --bar: what a phone's address bar covers until the first scroll. The dark behind words reaches the very bottom of the tallest screen, the words themselves stay above the bar */
+  --bar: calc(100lvh - 100svh); --foot: calc(max(7svh, 56px) + var(--bar)); --paper: rgb(236 225 203 / .9);
+  & main { pointer-events: none }
+  & .cap a { pointer-events: auto }
+  & .cap[style*="opacity: 0;"] a { pointer-events: none }
+  & .scene { height: calc(var(--screens) * 100vh) }
+  & .pin { position: sticky; top: 0; height: 100lvh; overflow: clip }
+  & .screen { display: contents }
+  & .still { display: none }
+  & .cap { position: absolute; opacity: 0; will-change: opacity }
+  & .cap[data-from="0"] { opacity: 1 }
+  & .cap:not(.name, .project) :is(h2, h3, p, li) { text-shadow: var(--glow) }
+  & .label { z-index: 1 }
+  & .name { inset: auto 0 0; padding: 36svh var(--edge) var(--foot); background: linear-gradient(to top, rgb(11 10 13 / .72), rgb(11 10 13 / .6) calc(var(--foot) + 60px), transparent calc(var(--foot) + 150px)) }       /* stops below the painted name */
+  & .name :is(.say, .hint) { width: fit-content; text-shadow: 0 0 2px var(--night), 0 0 8px var(--night), 0 0 20px var(--night), 0 0 44px var(--night) }
+  & .facts { font-size: clamp(17px, 2.1lvh, 26px) }
+  & .cap.step { position: static; will-change: auto }
+  & .hung ul { gap: 12px clamp(36px, 4.4vw, 90px); margin-top: 16px }
+  & .hung li { font-size: clamp(16px, 1.15vw, 23px); line-height: 1.42 }
+  & .hung b { display: inline; margin-right: .3em; font-size: clamp(21px, 1.6vw, 32px) }
+  & .plates { inset: 0; mask: linear-gradient(to top, transparent calc(27svh + var(--bar)), #000 calc(31svh + var(--bar))) }        /* a plate that comes down to the list fades out before it */
+  & .plates span { --x: -50vw; --y: 0px; position: absolute; left: 0; top: 0; translate: calc(var(--x) - 50%) calc(var(--y) - 50%); padding: .02em .6em .14em; background: linear-gradient(#ecd592, #c39a48); box-shadow: 0 1px 3px rgb(20 8 4 / .7), inset 0 0 0 1px rgb(255 244 205 / .45); color: #1d1206; font: 400 clamp(16px, 1.4vw, 27px)/1.2 var(--fell); white-space: nowrap }
+  & .painted { color: transparent }
+  & .painted.typed { color: var(--cream); mask: linear-gradient(to right, transparent 42%, #000 58%) calc(100% - 100% * var(--k, 0)) 0 / 240% 100% }      /* --k: how far the painted name has replaced the typed one */
+  /* the scene lets go of its words before the house is finished. So they stay where they are, and a stretch of nothing keeps the gallery wall away until the finished house has been seen. Below the top of that wall they are cut off, so they don't come back under it */
+  & .project { position: fixed; display: flex; flex-direction: column; justify-content: flex-end }
+  & #vitruvius { margin-bottom: 55vh; clip-path: inset(0 0 -55vh) }
+  & .stage, & .scene { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }        /* so a long press opens the drawing instead of selecting words */
+  /* the button that opens the drawing under the paint. It shows with the empty caption before it. For keyboards its ring stays while the drawing is open, to close it again, without the words */
+  & .peek { --veil: .74; width: min(23em, 52vw); height: calc(150px + var(--bar)); font-size: clamp(23px, 1.95vw, 40px) }        /* as wide as the words of the button. A crowd stands there */
+  & [data-xray] { position: absolute; z-index: 3; left: var(--edge); bottom: calc(var(--foot) - 10px); display: grid; grid-template-columns: auto 1fr; gap: 0 18px; align-items: center; max-width: min(23em, 100vw - 2 * var(--edge)); min-height: 44px; padding: 8px 0; border: 0; background: none; color: var(--cream); font: 400 clamp(23px, 1.95vw, 40px)/1.16 var(--fell); text-align: left; text-wrap: balance; text-shadow: var(--glow); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .3s }
+  & [data-xray]::before { content: ""; width: 1em; height: 1em; border: .08em solid var(--gold); border-radius: 50%; animation: press 2.6s ease-in-out infinite }
+  & .peek[style*="opacity: 1"] + [data-xray], & .peek[style]:not([style*="opacity: 0;"]) + [data-xray]:focus-visible { opacity: 1; pointer-events: auto }        /* not before its shade is complete */
+  & .peek[style] + [data-xray][aria-pressed="true"] { opacity: 0; pointer-events: none }
+  & .peek[style] + [data-xray][aria-pressed="true"]:focus-visible { opacity: 1; width: 44px; padding: 0; translate: calc(.5em - 22px) calc(14px - .58em); justify-content: center; grid-template-columns: auto; border-radius: 50%; background: var(--paper); outline-color: var(--ultra); transition: none; & span { position: absolute; clip-path: inset(50%) } &::before { border-color: var(--ultra) } }
 }
+@keyframes press { 0%, 100% { transform: scale(.62) } 50% { transform: scale(1) } }
 
-html, body {
-  overscroll-behavior: none;
-  overflow: hidden;
-  height: 100%;
-}
-
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-:root {
-  --scrollbarColor: #FFF;
-  --scrollbarBackground: rgba(0, 0, 0, 0);
-}
-
-::-webkit-scrollbar {
-  width: 7px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--scrollbarBackground);
-}
-::-webkit-scrollbar-thumb {
-  border-bottom: 100vh solid var(--scrollbarColor);
-}
-
-.close {
-  position: absolute;
-  left: 32px;
-  top: 32px;
-  width: 48px;
-  height: 48px;
-  opacity: 0.3;
-  cursor: pointer;
-}
-
-@media screen and (max-width: 768px) {
-  .close {
-    margin-left: -24px;
-    margin-top: -16px;
+/* the drawing under the paint: four notes in ink. The engine raises the opacity, and sets --x and --y on each note, the spot on the drawing it is about */
+.live .under { position: absolute; z-index: 2; opacity: 0; color: var(--ultra) }
+@media not (max-aspect-ratio: 9/10) {
+  /* Words stand in a corner of the painting and bring a little of its own dark with them: a glow around the letters, and a light veil with soft edges that ends just beyond them. The picture stays in sight around it */
+  .live .cap:not(.name, .project, .plates, .sky, .step) {
+    inset: auto auto 0 0; padding: 0 0 var(--foot) var(--edge); isolation: isolate;
+    &::before {
+      --up: 130px; --out: 240px; content: ""; position: absolute; z-index: -1; inset: calc(-1 * var(--up)) calc(-1 * var(--out)) 0 0; background: rgb(var(--shade) / var(--veil));
+      mask: linear-gradient(to top, #000 calc(100% - var(--up)), rgb(0 0 0 / .74) calc(100% - .7 * var(--up)), rgb(0 0 0 / .26) calc(100% - .34 * var(--up)), transparent), linear-gradient(to right, #000 calc(100% - var(--out)), rgb(0 0 0 / .74) calc(100% - .7 * var(--out)), rgb(0 0 0 / .26) calc(100% - .34 * var(--out)), transparent);
+      mask-composite: intersect;
+    }
+  }
+  .live .scene :is(.right, .label) { inset: auto 0 0 auto; padding: 0 var(--edge) var(--foot) 0; &::before { inset-inline: calc(-1 * var(--out)) 0; scale: -1 1 } }
+  .live .scene .hung { right: 0; padding-right: var(--edge); &::before { --up: 60px; --out: 0px } }
+  .live .sky { inset: 0 0 auto; padding: max(11svh, 70px) var(--edge) 0; text-align: center; & ul { justify-content: center } & .wall { margin-inline: auto } }
+  /* the angel stands in the right corner of Youth */
+  .live #path .label { inset: auto auto 0 0; padding: 0 0 var(--foot) var(--edge); &::before { inset-inline: 0 calc(-1 * var(--out)); scale: none } }
+  /* The Cowboy is all pale sand and sky: dark ink there, on nothing, or on a veil of sand where the hill is in shadow */
+  .live #before :is(.label, .first, .facts) { --sand: 238 227 196; color: rgb(var(--shade)); & :is(h2, h3, p, li) { text-shadow: none } }
+  .live #before .label::before { display: none }
+  .live #before :is(.first, .facts)::before { background: rgb(var(--sand) / .8) }
+  /* --wall: where the left wall of the house stands, from house() and camera() in scenes/03-vitruvius/scene.ts. The words end before it and so does their dark */
+  .live .project {
+    --wall: max(50vw - 39lvh, min(73vw - 67lvh, 50vw - 18lvh)); --room: max(290px, var(--wall) - 44px - var(--edge)); --end: calc(var(--edge) + var(--room));
+    inset: 0 auto auto 0; width: calc(var(--end) + 190px); height: 100lvh; padding: 64px 140px var(--foot) var(--edge); font-size: clamp(17px, 2lvh, 25px); background: none;
+    &::before { content: ""; position: absolute; z-index: -1; inset: 0; mask: linear-gradient(transparent, #000 46%); background: linear-gradient(to right, rgb(11 10 13 / .96) calc(var(--end) - 90px), rgb(11 10 13 / .8) calc(var(--end) - 14px), rgb(11 10 13 / .24) calc(var(--end) + 58px), transparent calc(var(--end) + 130px)), radial-gradient(100% 44% at 0 100%, rgb(11 10 13 / .94) 58%, transparent) }
+    & h2 { font-size: clamp(60px, var(--room) / 3.6, 160px) }
+    & :is(h2, h2 + p) { max-width: min(46ch, var(--room)) }
+  }
+  .live .under {
+    inset: 0 0 auto; height: 100svh; --wide: min(25vw - var(--edge), 520px); --ink: max(1.5px, .1vw);
+    & h3 { position: absolute; left: var(--edge); top: max(7svh, 26px); font-size: clamp(28px, 3.3vw, 84px) }
+    & span { display: inline-block }
+    & p { position: absolute; z-index: 1; width: var(--wide); font: italic 400 clamp(19px, 1.75vw, 42px)/1.14 var(--fell); text-wrap: balance }
+    & :is(h3, p) { background: var(--paper); box-shadow: 0 0 20px 14px var(--paper) }
+    & li { --x: 0px; --y: 0px; --dx: calc(var(--x) - var(--from-x)); --dy: calc(var(--y) - var(--from-y)) }
+    & li::before { content: ""; position: absolute; left: var(--from-x); top: var(--from-y); width: hypot(var(--dx), var(--dy)); border-top: var(--ink) solid; transform-origin: 0 0; transform: rotate(atan2(var(--dy), var(--dx))) }
+    & li::after { content: ""; position: absolute; left: var(--x); top: var(--y); width: calc(7.4 * var(--ink)); height: calc(7.4 * var(--ink)); border: var(--ink) solid; border-radius: 50%; background: var(--paper); translate: -50% -50% }
+    /* the words hang where the paper is empty: in the sky on both sides, and over the king's head */
+    & li:nth-child(1) { --from-x: calc(75vw - 12px); --from-y: calc(max(9svh, 62px) + 14px); & p { left: 75vw; top: max(9svh, 62px) } }
+    & li:nth-child(2) { --from-x: calc(var(--edge) + var(--wide) * .8); --from-y: calc(36svh + 10px); & p { left: var(--edge); bottom: 64svh } }
+    & li:nth-child(3) { --at: 36svh; --from-x: calc(75vw + 14px); --from-y: calc(var(--at) + 10px); & p { left: 75vw; bottom: calc(100svh - var(--at)) } }
+    & li:nth-child(4) { --from-x: calc(var(--edge) + var(--wide) * .62); --from-y: calc(71svh + 10px); & p { left: var(--edge); bottom: 29svh } }
   }
 }
+/* the gallery wall. Opaque, so it slides up over the house. --u is 1% of the hanging, which stops growing on very wide screens */
+.gallery { --u: min(1vw, 19.6px); --mat: clamp(9px, 1.1vw, 21px); --rim: clamp(7px, .75vw, 14px); position: relative; z-index: 1; padding: clamp(84px, 9vw, 190px) max(var(--edge), 50vw - 45 * var(--u)) clamp(150px, 15vw, 290px); background: var(--ultra); overflow: clip; pointer-events: auto }
+.gallery header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px 40px }
+.gallery h2 { font-size: clamp(44px, 6.4vw, 124px); line-height: 1; letter-spacing: -.018em }
+.hang { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: clamp(120px, 11.5vw, 220px) 0; margin-top: clamp(64px, 7.4vw, 144px) }
+.hang figure { position: relative }
+.changes { width: calc(59.5 * var(--u)) } .plan { width: calc(24 * var(--u)) }
+.floors { width: calc(34 * var(--u)); margin-left: calc(4 * var(--u)) } .night { width: calc(46 * var(--u)) }
+.hang figcaption { position: absolute; top: 100%; left: 0; width: max-content; max-width: 100%; margin-top: 20px }          /* outside the box, so each row shares the centre line of its frames */
+/* light on the wall behind each frame, as from a picture lamp over its top edge: a bright pool, and a wide faint one around it */
+.hang figure::before { --l: calc(1.1 * var(--u)); content: ""; position: absolute; z-index: -1; inset: calc(-22 * var(--l)) calc(-11 * var(--l)); background: radial-gradient(42% calc(10 * var(--l)) at 50% calc(24 * var(--l)), rgb(186 197 247 / .72), rgb(140 155 228 / .5) 30%, rgb(98 114 200 / .24) 62%, transparent), radial-gradient(50% calc(24 * var(--l)) at 50% calc(24 * var(--l)), rgb(96 112 200 / .34), rgb(76 92 178 / .16) 50%, transparent) }
+.frame { position: relative; padding: var(--mat); border: var(--rim) solid; border-color: #4d3d30 #2b211b #1b1410 #2b211b; background: #f5f0e2; box-shadow: 0 2px 4px rgb(5 8 30 / .55), 0 18px 28px -6px rgb(5 8 30 / .5), 0 46px 70px -20px rgb(5 8 30 / .7) }
+.frame::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 4px 9px rgb(20 14 8 / .42), inset 0 0 0 1px rgb(20 14 8 / .5) }        /* the frame's own shadow on the mat */
+.frame img { display: block; width: 100%; height: auto; box-shadow: 0 0 0 1px rgb(60 48 34 / .3), 0 0 0 3px #fffdf6 }        /* the cut edge of the mat */
+/* each picture starts turned a little and further away, and hangs flat before it reaches the middle of the screen */
+@supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) {
+  .frame { --turn: 7deg; animation: hang ease-out both; animation-timeline: view(); animation-range: entry 0% cover 40% }
+  :is(.plan, .night) .frame { --turn: -7deg }
+} }
+@keyframes hang { from { transform: perspective(1500px) translate3d(0, 5%, -240px) rotateX(9deg) rotateY(var(--turn)) } }
 
-.close:hover {
-  opacity: 1;
+/* the catalogue: one ink on cream paper, inside an ultramarine cover */
+:root:has(.book) { color-scheme: light; & body { background: var(--ultra) } }
+.book { background: var(--cream); color: var(--ultra); --gold: var(--ochre) }
+.cover, .back { background: var(--ultra); color: var(--cream); --gold: #f2c14e }
+.cover { min-height: 92svh; display: flex; flex-direction: column; padding: 26px var(--edge) clamp(32px, 5svh, 56px) }
+.kicker { font: italic 400 30px/1.2 var(--fell) }
+.cover h1 { margin-top: auto; font-size: 13.2vw; line-height: .9; letter-spacing: -.022em; white-space: nowrap }
+.front { display: grid; grid-template-columns: 4fr 5fr 2fr; gap: 28px 4vw; margin-top: clamp(24px, 4svh, 44px) }
+.front .say { font-size: clamp(28px, 2.7vw, 42px) }
+.front > p + p { max-width: 50ch }
+.front nav a, .front li a { display: inline-block; padding: 9px 0 }
+.front li:first-child a { padding-top: 0 }
+.book > section { padding: var(--gap) var(--edge) 0 }
+.book section > h2 { font-size: clamp(34px, 3.4vw, 54px) }
+.works { margin-top: 24px }
+.works li { display: grid; grid-template-columns: 7fr 4fr; gap: 20px 6vw; padding: 26px 0 clamp(48px, 6vw, 96px); border-top: 1px solid rgb(21 33 87 / .35) }
+.works h3 { grid-column: 1 / -1; font-size: clamp(56px, 10.4vw, 176px); line-height: .92; letter-spacing: -.022em }
+.works .text { font-size: clamp(19px, 1.6vw, 24px); line-height: 1.45; max-width: 52ch }
+.works .text p + p { margin-top: .8em }
+.works .wall { font-size: 17px }
+.stores { display: grid; grid-template-columns: 1fr 1fr; gap: 56px 6vw }
+.stores h2 { font-size: clamp(34px, 3.4vw, 54px) }
+.stores p { margin-top: 8px }
+.stores ul { margin-top: 24px }
+.stores li p { margin-top: 2px; font: 400 17px/1.45 var(--hanken); letter-spacing: 0 }
+.stores li { padding: 9px 0 12px; border-top: 1px solid rgb(21 33 87 / .35); font: 400 clamp(28px, 3vw, 46px)/1.1 var(--fell); letter-spacing: -.01em }
+.year { display: grid; grid-template-columns: 4fr 7fr; gap: 12px 4vw; margin-top: 28px; padding: 22px 0 0; border-top: 1px solid rgb(21 33 87 / .35) }
+.year h3 { font-size: clamp(56px, 7.4vw, 124px); line-height: .9 }
+.year:not(:last-child) h3 { margin-top: -.14em }             /* old-style figures sit low */
+.year li { display: grid; grid-template-columns: 2fr 5fr; gap: 4px 3vw; padding: 0 0 30px }
+.year h4 { font-size: 30px }
+.back { margin-top: var(--gap); padding: var(--gap) var(--edge) 32px }
+.back h2 { font-size: clamp(56px, 9.4vw, 152px); line-height: .92 }
+.back > ul { margin-top: clamp(28px, 4vw, 56px) }
+.back > ul a { display: inline-block; padding: 7px 0; font: 400 clamp(28px, 2.9vw, 46px)/1.1 var(--fell); letter-spacing: -.01em }
+.colophon { margin-top: var(--gap); padding-top: 18px; border-top: 1px solid rgb(244 241 234 / .3); font-size: 14px; color: var(--soft) }
+.colophon ul { columns: 2; column-gap: 6vw }
+.colophon li { padding: 3px 0; break-inside: avoid }
+.colophon p { margin-top: 12px }
+
+/* not found: the mark a picture leaves on the wall */
+.bare { min-height: 100svh; display: grid; padding: clamp(20px, 5vw, 72px); background: #1c2a68 }
+.bare > div { display: flex; flex-direction: column; justify-content: center; padding: clamp(28px, 7vw, 110px); background: var(--ultra) }
+.bare h1 { font-size: clamp(60px, 11vw, 190px); line-height: .92; letter-spacing: -.022em }
+.bare .say { margin-top: .6em }
+.bare ul { display: flex; flex-wrap: wrap; gap: 4px 32px; margin-top: 32px }
+.bare li a { display: inline-block; padding: 9px 0; font-weight: 500 }
+
+@media (hover: none) { .mouse { display: none } .touch { display: inline } }
+
+/* phones and upright tablets: the same rule the engine uses to put the house in the upper half */
+@media (max-aspect-ratio: 9/10) {
+  body { font-size: 17px }
+  .big { font-size: 14.4vw }
+  .say { font-size: clamp(27px, 7.8vw, 40px) }
+  .name h1 { font-size: 23vw; white-space: normal; width: min-content }
+  :root:not(.live) .pin { grid-template-columns: 1fr }
+  :root:not(.live) .project { grid-column: 1; grid-row: auto }
+  :root:not(.live) .label .wall { display: block }
+  .live .cap:not(.name, .project, .plates, .step) { inset: auto 0 0; padding: 78px var(--edge) calc(26px + var(--bar)); background: linear-gradient(to top, rgb(var(--shade) / .74), rgb(var(--shade) / .58) calc(100% - 78px), transparent) }
+  .live :is(#opening, #thrad) .label { background: none }        /* the line above it brings the shade for both */
+  .live :is(.moving, #thrad .first, #vitruvius .pin > .cap:not(.label, .project, .peek)) { padding-bottom: calc(126px + var(--bar)) }        /* above the label or the button, which show at the same time */
+  .live .pin > .project { inset: 100lvh 0 auto; translate: 0 -100%; height: auto; width: auto; padding: 72px var(--edge) calc(24px + var(--bar)); background: linear-gradient(to top, rgb(11 10 13 / .88), rgb(11 10 13 / .76) calc(100% - 78px), transparent) }
+  .gallery { padding-inline: var(--edge) }
+  .hang { display: block }          /* not a column of flex: that jumped when the pictures arrived */
+  .hang figure { width: auto; margin: 0 }
+  .hang figure + figure { margin-top: 84px }
+  .hang figcaption { position: relative; top: 0; margin-top: 18px }
+  .hang figure::before { --l: 7px }
+  .changes img { aspect-ratio: 630 / 541; object-fit: cover; object-position: 100% 0 }        /* the list of changes, large enough to read */
+  .frame { --turn: 4deg }
+  .live .cap.peek { width: auto; height: calc(340px + var(--bar)) }
+  .live [data-xray] { bottom: calc(112px + var(--bar)) }
+  .live .peek[style] + [data-xray][aria-pressed="true"]:focus-visible { inset: 62px var(--edge) auto auto; translate: none }        /* off the notes, in the empty sky of the drawing */
+  .live .under { inset: auto 0 0; padding: 78px var(--edge) calc(16px + var(--bar)); background: linear-gradient(to top, rgb(236 225 203 / .95) calc(100% - 78px), transparent) }
+  .live .under h3 { font-size: 28px; margin-bottom: 8px }
+  .live .under li { padding: 7px 0 9px; border-top: 1px solid rgb(21 33 87 / .35); font: italic 400 20px/1.16 var(--fell) }
+  :root:not(.live) .under ul { grid-template-columns: 1fr }
+  .project h2 { font-size: clamp(50px, 14.4vw, 104px) }
+  .project p { margin-top: 10px }
+  :root:not(.live) .upright .pin { grid-template: none / 1fr }
+  :root:not(.live) .upright :is(.still, .cap) { grid-area: auto }
+  .live .sky ul { display: block }
+  .live .facts { font-size: 16px }
+  .facts h3 { font-size: 50px }
+  .facts .say { max-width: none }
+  .names h3 { font-size: 25px }
+  .names li + li { margin-top: 12px }
+  .facts p:not(.say), .names p { max-width: none; line-height: 1.4; text-wrap: balance }
+  .step b { font-size: 22px }
+  .hung ul { grid-template-columns: 1fr; gap: 9px; margin-top: 12px }
+  .first .say { font-size: clamp(29px, 8.4vw, 60px); max-width: none }
+  .hung h3 { font-size: 30px }
+  .hung li { font-size: 14.5px; line-height: 1.32 }
+  .hung b { font-size: 20px }
+  .live .plates { display: none }
+  .live .hung ul { grid-template-columns: 1fr; gap: 6px; margin-top: 10px }
+  .live .hung li { font-size: 14.5px }
+  .live .hung b { font-size: 20px }
+  .sky h2 { font-size: 17.4vw; line-height: 1.04 }        /* two lines here: the p stays clear of the l under it */
+  .sky ul { display: block; margin-top: 10px }
+  .colophon ul { columns: 1 }
+  .cover h1 { font-size: 23vw; white-space: normal; width: min-content }
+  .front, .works li, .stores, .year, .year li { grid-template-columns: 1fr }
 }
 
-.close:before, .close:after {
-  position: absolute;
-  left: 2rem;
-  content: ' ';
-  height: 48px;
-  width: 2px;
-  background-color: #0a0a0a;
+@media (max-width: 600px) and (max-aspect-ratio: 9/10) { .changes img { aspect-ratio: 334 / 541 } }
+@media (max-width: 389px) { .index [popover] { right: 0; width: 100vw } .index ul { padding-inline: 16px } .index small { font-size: 13px } }        /* every row of the index on one line */
+@media (max-width: 340px) {        /* the smallest phones: keeps the title off the house, and names and links on one line */
+  .live .project { & h2 { font-size: 38px } & p:not(.go, .promise) { font-size: 14.5px } }
+  .step { gap: 4px 10px; font-size: 14px; & b { font-size: 19px } }
+  .sky li a { font-size: 25px }
 }
 
-.close:before {
-  transform: rotate(45deg);
+/* short screens: a phone held sideways, or a small one */
+@media (max-height: 620px) {
+  .live .pin > .project { padding-top: 56px; padding-bottom: calc(16px + var(--bar)) }
+  .live .project h2 { font-size: 42px }
+  .live .project p:not(.go) { margin-top: 8px; font-size: 15px; line-height: 1.4 }
+  .live .project .promise { font-size: 22px }
+  .live .project .hint { display: none }
+  .live .under h3 { font-size: 24px }
+  .live .under p { font-size: 16px }
+  .live .under li:nth-child(3) { --at: 50svh }
 }
 
-.close:after {
-  transform: rotate(-45deg);
+@media print {
+  :root, body, .book, .cover, .back, .gallery, .colophon, .ai { background: #fff !important; color: #000 !important }
+  body { font-size: 10.5pt }
+  .index, .skip, .sr, .still, .hint, .front nav, .peek, [data-xray] { display: none }
+  .cover { min-height: 0; padding-top: 0 }
+  .cover h1 { font-size: 54pt }
+  .works h3, .year h3, .back h2 { font-size: 30pt }
+  .works li, .year li, .stores li { break-inside: avoid; padding-bottom: 14pt }
+  .book > section, .back { padding-top: 24pt; margin-top: 0 }
+  .stores { grid-template-columns: 1fr 1fr }
+  .back li a[href^="http"]::after { content: " " attr(href); font: 9pt var(--hanken) }
+  .live :is(.scene, .pin, .cap, .under, .under p) { position: static !important; clip-path: none; width: auto !important; height: auto !important; margin: 0 !important; translate: none !important; background: none !important; box-shadow: none !important; opacity: 1 !important; color: #000 }
+  .live :is(.cap, .under) { padding: 8pt var(--edge) !important }
+  .live :is(.cap, .under li)::before, .live .under li::after, .hang figure::before { display: none }
+  .live .painted { color: inherit; mask: none }
+  .live .cap * { text-shadow: none !important }
+  .frame { animation: none }
+  .hang figure { break-inside: avoid }
 }

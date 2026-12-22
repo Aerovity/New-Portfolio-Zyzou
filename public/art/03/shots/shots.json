@@ -1,0 +1,46 @@
+[
+ {
+  "file": "changes.webp",
+  "width": 1200,
+  "height": 541,
+  "caption": "Changes from two agents, waiting for your yes",
+  "small": {
+   "file": "changes-640.webp",
+   "width": 640,
+   "height": 288
+  }
+ },
+ {
+  "file": "floors.webp",
+  "width": 1062,
+  "height": 830,
+  "caption": "A house pulled apart, floor by floor",
+  "small": {
+   "file": "floors-640.webp",
+   "width": 640,
+   "height": 500
+  }
+ },
+ {
+  "file": "plan.webp",
+  "width": 680,
+  "height": 855,
+  "caption": "The ground floor plan, with measurements",
+  "small": {
+   "file": "plan-640.webp",
+   "width": 640,
+   "height": 805
+  }
+ },
+ {
+  "file": "night.webp",
+  "width": 1200,
+  "height": 750,
+  "caption": "The kitchen and living room at night",
+  "small": {
+   "file": "night-640.webp",
+   "width": 640,
+   "height": 400
+  }
+ }
+]
